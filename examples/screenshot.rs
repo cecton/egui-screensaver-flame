@@ -10,6 +10,7 @@ fn main() -> eframe::Result {
         flame: FlameBackground,
         path: String,
         frames: u32,
+        shot: std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>>,
     }
 
     impl eframe::App for App {
@@ -18,19 +19,19 @@ fn main() -> eframe::Result {
             self.flame.paint(&ctx, frame.wgpu_render_state());
             self.frames += 1;
             if self.frames == 30 {
-                ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+                let shot = self.shot.clone();
+                let repaint = ctx.clone();
+                ctx.request_screenshot(move |image| {
+                    *shot.lock().unwrap() = Some(image);
+                    repaint.request_repaint();
+                });
             }
             ctx.request_repaint();
-            let image = ctx.input(|i| {
-                i.events.iter().find_map(|e| match e {
-                    egui::Event::Screenshot { image, .. } => Some(image.clone()),
-                    _ => None,
-                })
-            });
+            let image = self.shot.lock().unwrap().take();
             if let Some(image) = image {
-                let [w, h] = image.size;
+                let [w, h] = image.resolution();
                 let mut out = image::RgbaImage::new(w as u32, h as u32);
-                for (i, px) in image.pixels.iter().enumerate() {
+                for (i, px) in image.pixels().iter().enumerate() {
                     let [r, g, b, a] = px.to_srgba_unmultiplied();
                     out.put_pixel((i % w) as u32, (i / w) as u32, image::Rgba([r, g, b, a]));
                 }
@@ -55,6 +56,7 @@ fn main() -> eframe::Result {
                 flame: FlameBackground::new(1.0, 1.0),
                 path,
                 frames: 0,
+                shot: Default::default(),
             }))
         }),
     )

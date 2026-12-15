@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
+### Changed
+
+- Updated egui to 0.38.
+- The `screenshot` example uses egui 0.38's callback-based screenshot API.
+
 ## [0.5.0] - 2026-10-28
 
 ### Changed
